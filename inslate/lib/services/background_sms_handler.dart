@@ -1,6 +1,7 @@
 import 'package:another_telephony/telephony.dart';
 import 'package:flutter/widgets.dart';
 import 'sms_source_id.dart';
+import 'sms_latency_tracker.dart';
 import '../database/app_database.dart';
 import '../library/classifiers/mpesa_message_classifier.dart';
 import '../models/raw_message.dart' as domain;
@@ -10,6 +11,8 @@ import 'transaction_import_service.dart';
 
 @pragma('vm:entry-point')
 Future<void> backgroundSmsHandler(SmsMessage sms) async {
+  final eventAt = DateTime.now();
+  final watch = Stopwatch()..start();
   WidgetsFlutterBinding.ensureInitialized();
 
   final sender = sms.address?.trim().toUpperCase();
@@ -35,6 +38,16 @@ Future<void> backgroundSmsHandler(SmsMessage sms) async {
       classifier: MpesaMessageClassifier(),
       financialRecordsRepository: financialRecordsRepository,
       rawMessagesRepository: rawMessagesRepository,
+      onBatchCommitted: (audit) async {
+        for (final entry in audit) {
+          await SmsLatencyTracker.instance.committed(
+            entry.sourceId,
+            imported: entry.outcome == SmsImportOutcome.imported,
+            failed: entry.outcome == SmsImportOutcome.failed,
+            outcome: entry.reason,
+          );
+        }
+      },
     );
 
     final senderAddress = sms.address ?? '';
@@ -53,6 +66,12 @@ Future<void> backgroundSmsHandler(SmsMessage sms) async {
       receivedAt: DateTime.fromMillisecondsSinceEpoch(receivedAtMilliseconds),
     );
 
+    SmsLatencyTracker.instance.received(
+      message.id,
+      'background',
+      eventAt: eventAt,
+      watch: watch,
+    );
     final result = await importService.importMessages([message]);
 
     debugPrint(

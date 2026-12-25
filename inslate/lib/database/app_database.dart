@@ -39,7 +39,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
 
   Future<void> _createInstrumentMappings() => customStatement('''
     CREATE TABLE instrument_mappings (
@@ -139,9 +139,19 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(accounts, accounts.identifiers);
       }
       if (from < 10) await _createReversalIndexes();
+      if (from >= 6 && from < 12) {
+        // Widen only assignment provenance; preserve every existing assignment.
+        await m.alterTable(TableMigration(recordCategoryAssignments));
+      }
+      if (from < 12) await categoriesDao.seedBuiltIns();
     },
     beforeOpen: (_) async {
       await customStatement('PRAGMA foreign_keys = ON');
+      // Read-side expression index; safe on existing v11 databases, no data or
+      // schema-version change. Matches Activity's stable cursor ordering.
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS financial_activity_cursor_idx ON financial_records(COALESCE(transaction_date, received_at) DESC, id DESC)',
+      );
     },
   );
 }

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/balance_observation.dart';
 import '../repositories/balance_evidence_repository.dart';
 import 'database_provider.dart';
+import 'activity_provider.dart';
 
 final balanceEvidenceRepositoryProvider = Provider<BalanceEvidenceRepository>(
   (ref) => BalanceEvidenceRepository(ref.watch(databaseProvider)),
@@ -38,6 +39,7 @@ final smsBalanceHistoryProvider = FutureProvider.autoDispose
 
 final smsWalletBalancesProvider =
     FutureProvider.autoDispose<List<SmsWalletBalance>>((ref) {
+      ref.watch(financialDataRevisionProvider);
       ref.watch(_balanceRevisionProvider.select((v) => v.valueOrNull ?? 0));
       return ref.watch(balanceEvidenceRepositoryProvider).smsWallets();
     });

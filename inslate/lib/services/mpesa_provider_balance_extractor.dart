@@ -19,7 +19,12 @@ class ProviderBalanceEvidence {
 /// Restricted to provider clauses evidenced by the parser fixtures. No amounts
 /// are inferred from movements, repayment wording, limits or instrument links.
 class MpesaProviderBalanceExtractor {
-  static const version = 'mpesa_products_v1';
+  static const version = 'mpesa_products_v2';
+  // A confirmed full settlement is explicit clearance evidence. Never use
+  // repayment principal or the available limit to calculate an outstanding sum.
+  static final _fulizaCleared = _pattern(
+    r'^[A-Z0-9]{10}\s+Confirmed\.\s+Ksh\s*(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)\.[0-9]{2}\s+from\s+your\s+M-PESA\s+has\s+been\s+used\s+to\s+fully\s+pay\s+your\s+outstanding\s+Fuliza\s+M-PESA\.',
+  );
   static RegExp _pattern(String pattern) =>
       RegExp(pattern, caseSensitive: false);
   static final _mshwari = _pattern(
@@ -114,6 +119,20 @@ class MpesaProviderBalanceExtractor {
         AccountType.fuliza,
         BalanceKind.outstandingDebt,
       );
+    }
+    if (!_fulizaMentions.hasMatch(body)) {
+      final cleared = _fulizaCleared.firstMatch(body.trim());
+      if (cleared != null) {
+        result.add(
+          ProviderBalanceEvidence(
+            subjectKey: 'fuliza-debt',
+            subjectFamily: AccountType.fuliza,
+            kind: BalanceKind.outstandingDebt,
+            amountMinor: 0,
+            matchedClause: cleared.group(0)!,
+          ),
+        );
+      }
     }
     return result;
   }

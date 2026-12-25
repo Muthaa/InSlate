@@ -23,7 +23,7 @@ void main() {
           (await db.customSelect('PRAGMA user_version').getSingle()).read<int>(
             'user_version',
           ),
-          11,
+          12,
         );
         for (final entry in expected.entries) {
           final order = (manifest['columns'][entry.key] as List)
@@ -49,6 +49,12 @@ void main() {
                 );
               }
             }
+          }
+          if (entry.key == 'transaction_categories') {
+            final oldIds = (entry.value as List)
+                .map((r) => (r as Map)['id'])
+                .toSet();
+            after.removeWhere((r) => !oldIds.contains(r['id']));
           }
           // A boolean comparison prevents private row contents appearing on failure.
           expect(

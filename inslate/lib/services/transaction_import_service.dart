@@ -29,6 +29,7 @@ class TransactionImportService {
   final FinancialRecordsRepository financialRecordsRepository;
   final RawMessagesRepository rawMessagesRepository;
   final void Function(ImportProgress progress)? onProgress;
+  final Future<void> Function(List<SmsImportAudit>)? onBatchCommitted;
   Future<void> _pending = Future.value();
 
   TransactionImportService({
@@ -36,6 +37,7 @@ class TransactionImportService {
     required this.financialRecordsRepository,
     required this.rawMessagesRepository,
     this.onProgress,
+    this.onBatchCommitted,
   });
 
   // Serialize overlapping manual, catch-up and incoming foreground calls.
@@ -230,6 +232,11 @@ class TransactionImportService {
         batchRaw = 0;
         batchEvidence = 0;
       }
+      // Stamp after commit and before audit-file I/O. Diagnostic failures must
+      // not alter an outcome or turn a successful save into a failed import.
+      try {
+        await onBatchCommitted?.call(List.unmodifiable(batchAudit));
+      } catch (_) {}
       audit.addAll(batchAudit);
       rawCreated += batchRaw;
       evidenceCreated += batchEvidence;

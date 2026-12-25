@@ -13,6 +13,41 @@ class BalanceEvidenceRepository {
   final AppDatabase database;
   BalanceEvidenceRepository(this.database);
 
+  /// Repair only missing Fuliza observations from already stored SMS. Stable
+  /// IDs keep reruns idempotent; associations and financial records are untouched.
+  Future<int> reconcileFulizaEvidence() async {
+    var cursor = 0, created = 0;
+    while (true) {
+      final rows =
+          await (database.select(database.rawMessages)
+                ..where(
+                  (m) =>
+                      m.id.isBiggerThanValue(cursor) & m.body.like('%Fuliza%'),
+                )
+                ..orderBy([(m) => OrderingTerm.asc(m.id)])
+                ..limit(200))
+              .get();
+      if (rows.isEmpty) break;
+      await database.transaction(() async {
+        for (final row in rows) {
+          for (final observation in _observations(
+            row,
+          ).where((e) => e.subjectFamily.value == AccountType.fuliza.name)) {
+            await database
+                .into(database.balanceEvidence)
+                .insert(observation, mode: InsertMode.insertOrIgnore);
+            final changes = await database
+                .customSelect('SELECT changes() AS n')
+                .getSingle();
+            created += changes.read<int>('n');
+          }
+        }
+      });
+      cursor = rows.last.id;
+    }
+    return created;
+  }
+
   /// Only the caller's newly accepted source IDs are examined: no history scan.
   /// The source namespace intentionally excludes extractor version, so a future
   /// version cannot silently create a second observation for the same SMS and subject.

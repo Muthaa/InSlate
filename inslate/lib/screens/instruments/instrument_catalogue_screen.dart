@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/constants/instrument_catalogue.dart';
 import '../../core/theme/app_theme.dart';
-import 'instrument_form_screen.dart';
+import 'account_setup_screen.dart';
 
 class InstrumentCatalogueScreen extends StatefulWidget {
   const InstrumentCatalogueScreen({super.key});
@@ -113,7 +113,7 @@ class _InstrumentCatalogueScreenState extends State<InstrumentCatalogueScreen> {
   void _register(InstrumentProduct product, String? provider) => Navigator.push(
     context,
     MaterialPageRoute<void>(
-      builder: (_) => InstrumentFormScreen(
+      builder: (_) => AccountSetupScreen(
         suggestedProvider: provider,
         suggestedType: product.type,
         suggestedName: product.label,

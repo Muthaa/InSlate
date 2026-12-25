@@ -254,6 +254,17 @@ class _WalletCard extends StatelessWidget {
                   fontFeatures: [FontFeature.tabularFigures()],
                 ),
               ),
+              if (e.kind == BalanceKind.outstandingDebt && e.amountMinor == 0)
+                const Padding(
+                  padding: EdgeInsets.only(top: 8),
+                  child: Text(
+                    'Cleared as of this SMS',
+                    style: TextStyle(
+                      color: Color(0xFF70D9C2),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,

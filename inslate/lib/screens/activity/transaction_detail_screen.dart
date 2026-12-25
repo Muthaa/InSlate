@@ -10,6 +10,7 @@ import '../../repositories/categories_repository.dart';
 import '../../providers/category_provider.dart';
 import '../../providers/repository_providers.dart';
 import '../../services/financial_semantics.dart';
+import '../../services/automatic_category_matcher.dart';
 import '../categories/categories_screen.dart';
 import '../instruments/transaction_instruments_section.dart';
 
@@ -173,7 +174,11 @@ class _TransactionDetailScreenState
     if (similar != null && mounted) await _save(selected, similar: similar);
   }
 
-  Widget _category(CategoryKind kind, {int? originalId}) => Padding(
+  Widget _category(
+    CategoryKind kind,
+    FinancialRecord record, {
+    int? originalId,
+  }) => Padding(
     padding: const EdgeInsets.only(top: 8),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -225,6 +230,11 @@ class _TransactionDetailScreenState
                               assignment?.ruleId == null
                                   ? 'Automatically categorized by a previous rule'
                                   : 'Automatically categorized by a saved rule',
+                            ),
+                          if (assignment?.origin ==
+                              CategoryAssignmentOrigin.automatic)
+                            Text(
+                              'Automatic category · ${const AutomaticCategoryMatcher().match(record)?.reason ?? 'Merchant/source match.'} You can change it.',
                             ),
                           if (originalId != null)
                             const Text('Inherited from original transaction'),
@@ -332,7 +342,7 @@ class _TransactionDetailScreenState
             record: record,
             embedded: true,
             categorySection: kind != null
-                ? _category(kind, originalId: record.reversesRecordId)
+                ? _category(kind, record, originalId: record.reversesRecordId)
                 : const Text(
                     'Categories apply to ordinary income and expenses.',
                   ),

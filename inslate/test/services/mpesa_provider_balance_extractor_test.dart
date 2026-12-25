@@ -130,9 +130,17 @@ void main() {
       394000,
     );
   });
-  test('Fuliza fully paid and available limit do not imply zero debt', () {
-    expect(extractor.extract(sms(fixture('fuliza_repayment'))), isEmpty);
-  });
+  test(
+    'confirmed full Fuliza settlement reports clearance independently of available limit',
+    () {
+      final cleared = extractor
+          .extract(sms(fixture('fuliza_repayment')))
+          .single;
+      expect(cleared.subjectFamily, AccountType.fuliza);
+      expect(cleared.amountMinor, 0);
+      expect(cleared.kind, BalanceKind.outstandingDebt);
+    },
+  );
   test(
     'generic loan balance requires verified local M-Shwari repayment context',
     () {

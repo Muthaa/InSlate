@@ -14,6 +14,7 @@ import '../../services/financial_breakdown_service.dart';
 import '../../core/presentation/financial_presentation.dart';
 import '../../widgets/financial_group_row.dart';
 import '../../widgets/transaction_row.dart';
+import '../../widgets/sms_latency_frame_probe.dart';
 import '../../providers/dashboard_provider.dart';
 import '../../providers/financial_summary_provider.dart';
 import '../../models/financial_period.dart';
@@ -84,7 +85,13 @@ class _DashboardView extends ConsumerWidget {
                   pending: summary.period != period,
                   child: SliverIgnorePointer(
                     ignoring: summary.period != period,
-                    sliver: _DashboardContent(summary: summary),
+                    sliver: SmsLatencyFrameProbe(
+                      sources: summary.period == period
+                          ? dashboardLatencySources[summary] ?? const []
+                          : const [],
+                      screen: 'Home',
+                      child: _DashboardContent(summary: summary),
+                    ),
                   ),
                 );
               },
@@ -307,7 +314,7 @@ class _DashboardHeader extends ConsumerWidget {
       theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w500),
     );
     final extraHeight = titleHeight + 2 + subtitleHeight - 48;
-    return 192 +
+    return 170 +
         MediaQuery.paddingOf(context).top +
         (extraHeight > 0 ? extraHeight : 0);
   }
@@ -319,10 +326,10 @@ class _DashboardHeader extends ConsumerWidget {
     return Container(
       width: double.infinity,
       padding: EdgeInsets.only(
-        top: MediaQuery.paddingOf(context).top + 14,
+        top: MediaQuery.paddingOf(context).top + 8,
         left: 20,
         right: 16,
-        bottom: 18,
+        bottom: 8,
       ),
       decoration: const BoxDecoration(color: Color(0xFF0B1F3A)),
       child: Row(
