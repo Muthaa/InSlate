@@ -4,6 +4,20 @@ import 'package:inslate/services/app_preferences.dart';
 
 void main() {
   test(
+    'system categorization defaults off and opt-in persists independently',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      var prefs = AppPreferences(await SharedPreferences.getInstance());
+      expect(prefs.automaticCategoriesEnabled, false);
+      await prefs.setAutomaticCategoriesEnabled(true);
+      prefs = AppPreferences(await SharedPreferences.getInstance());
+      expect(prefs.automaticCategoriesEnabled, true);
+      await prefs.setAutomaticCategoriesEnabled(false);
+      expect(prefs.automaticCategoriesEnabled, false);
+    },
+  );
+
+  test(
     'optional local name persists, trims, clears and preserves setup flags',
     () async {
       SharedPreferences.setMockInitialValues({

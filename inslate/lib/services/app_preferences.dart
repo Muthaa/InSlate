@@ -41,6 +41,17 @@ class AppPreferences {
     }
   }
 
+  bool get automaticCategoriesEnabled =>
+      _preferences.getBool('automatic_categories_v2_enabled') ?? false;
+  Future<void> setAutomaticCategoriesEnabled(bool enabled) async {
+    if (!await _preferences.setBool(
+      'automatic_categories_v2_enabled',
+      enabled,
+    )) {
+      throw StateError('Unable to save categorization preference.');
+    }
+  }
+
   bool get reduceMotion => _preferences.getBool('reduce_motion') ?? false;
   Future<void> setReduceMotion(bool enabled) async {
     if (!await _preferences.setBool('reduce_motion', enabled)) {

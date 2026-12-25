@@ -30,13 +30,15 @@ The older extractor accepted a numeric outstanding amount but ignored the alread
 
 Startup/resume maintenance reconciles missing Fuliza evidence from stored raw SMS in bounded 200-row pages, using stable observation IDs. It does not reimport financial records or replace existing observations/associations. The existing historical extraction action also supports the new clause. A message not present in stored history, or an unsupported wording, cannot be reconstructed. All displays remain observations as of the SMS, not a live lender balance.
 
-## Automatic purpose categories
+## Automatic purpose categories (review-first update)
 
-Offline deterministic matching uses normalized whole merchant words, a small explicit merchant list and parsed airtime subtypes. It does not use payment amounts, personal surnames, SMS marketing text, location guesses or external services. Conflicting merchant descriptions stay uncategorized. Eligible income gets source labels (From people, From companies, From financial institutions) rather than invented salary/gift/profit purposes. Financial meaning is evaluated first: loans, savings, investments, internal transfers, unspecified provider movements and expense reversals are excluded.
+System categorization is off by default. Startup no longer categorizes stored history. Merchant-name matches are read-only suggestions until the user selects and applies them. The optional automatic switch covers only new, explicitly parsed airtime transactions; saved user identity rules remain independent and retain priority.
 
-Priority: manual choice or manual uncategorized override > user saved identity rule > automatic merchant/source hint. Deleting a saved rule still retains its old rule-derived assignments. Hidden categories are never chosen for new automatic matches. New imports run user rules then system hints. Startup maintenance also applies the same bounded 250-row process to stored history. Categories includes Categorize stored transactions and an all-time, kind-qualified Review uncategorized link. Transaction Details identifies automatic matching and allows correction using the existing transaction-only/similar workflow.
+Income-source hints are separate from payment purpose and do not assign income categories. Name-only parser person labels are not trusted as person evidence. Legacy source-as-purpose labels remain readable for review but are not offered as new purpose choices.
 
-Schema v12 widens only the category-assignment origin constraint to add `automatic`, keeping system hints distinct from manual and saved-rule assignments. It seeds six additional built-in category IDs without replacing existing names or hidden settings. It does not change financial records, raw SMS, account references or money fields. Migration tests cover v11 assignment preservation and foreign-key integrity; older upgrade tests remain in the suite.
+Categories now opens a paged review with evidence labels, reasons, current-history coverage, explicit selected approval, a disabled-by-default future-mode switch, and confirmed removal of system-origin categories. Apply revalidates current records, assignments, category state, matcher version and user rules. Manual edits, explicit clears and saved-rule assignments are protected. There is no numeric confidence claim or verified merchant database.
+
+The existing schema-v12 provenance is reused; this update adds no schema or dependency changes. See [Review-first categorization](review_first_categorization.md) for policy, undo behavior and audit limits. Earlier 669-test results below describe the preceding implementation; current validation accompanies the review-first change.
 
 ## SMS timings
 

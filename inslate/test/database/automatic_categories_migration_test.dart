@@ -87,10 +87,7 @@ void main() {
           db,
         ).save(record(RecordSubtype.airtimePurchase, 10));
         final newest = (await db.financialRecordsDao.getAllRecords()).last.id;
-        expect(
-          (await reopened.getAssignment(newest))!.origin,
-          CategoryAssignmentOrigin.automatic,
-        );
+        expect(await reopened.getAssignment(newest), isNull);
       } finally {
         await db.close();
         await directory.delete(recursive: true);

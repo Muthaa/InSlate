@@ -231,6 +231,39 @@ void main() {
     },
   );
 
+  categoryTest(
+    'legacy source labels are kept for review but excluded from new purpose choices',
+    (tester) async {
+      final id = await save(RecordSubtype.receiveMoney);
+      await db.customStatement(
+        "INSERT INTO transaction_categories(id,display_name,kind,is_built_in) VALUES('builtin.income.people','From people','income',1)",
+      );
+      await categories.assign(
+        recordId: id,
+        categoryId: 'builtin.income.people',
+      );
+      await open(tester, TransactionDetailScreen(recordId: id));
+      expect(
+        find.textContaining('Legacy income-source label.'),
+        findsOneWidget,
+      );
+      await tap(tester, find.text('Change category'));
+      expect(
+        find.byKey(const ValueKey('choose.builtin.income.people')),
+        findsNothing,
+      );
+      await tap(tester, find.text('Business income'));
+      expect(
+        (await categories.getAssignment(id))!.categoryId,
+        'builtin.income.business',
+      );
+      expect(
+        (await categories.getAssignment(id))!.origin,
+        CategoryAssignmentOrigin.manual,
+      );
+    },
+  );
+
   categoryTest('management edits and deletion update an already-open detail', (
     tester,
   ) async {
@@ -339,10 +372,10 @@ void main() {
       await tester.pumpAndSettle();
       await open(tester, const CategoriesScreen());
       await tester.scrollUntilVisible(
-        find.text('Automatic categorization rules'),
+        find.text('Your saved category rules'),
         300,
       );
-      await tap(tester, find.text('Automatic categorization rules'));
+      await tap(tester, find.text('Your saved category rules'));
       expect(find.byTooltip('Remove rule'), findsOneWidget);
       await tap(tester, find.byTooltip('Remove rule'));
       expect(await db.select(db.categoryRules).get(), isEmpty);

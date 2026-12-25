@@ -47,9 +47,6 @@ class FinancialRecordsRepository {
       await CategoriesRepository(
         database,
       ).applyRules(afterId: id - 1, throughId: id);
-      await CategoriesRepository(
-        database,
-      ).applyAutomatic(afterId: id - 1, throughId: id);
     });
   }
 
@@ -116,9 +113,6 @@ class FinancialRecordsRepository {
         database,
       ).applyNew(afterId: last?.id ?? 0);
       await CategoriesRepository(database).applyRules(afterId: last?.id ?? 0);
-      await CategoriesRepository(
-        database,
-      ).applyAutomatic(afterId: last?.id ?? 0);
     });
   }
 

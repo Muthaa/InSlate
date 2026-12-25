@@ -350,8 +350,11 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
     return Padding(
       padding: const EdgeInsets.only(top: 16),
       child: _section(
-        expense ? 'Expense purpose categories' : 'Income purpose categories',
+        expense ? 'Expense purpose categories' : 'Income Source Categories',
         [
+          Text(
+            'Selected period only · ${groups.where((g) => g.id != null).fold<int>(0, (n, g) => n + g.count)} categorized transactions',
+          ),
           InsightCategoryDonut(
             groups: groups,
             total: total,

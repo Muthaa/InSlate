@@ -1,27 +1,137 @@
 import '../core/enums/record_subtype.dart';
 import '../core/enums/party_type.dart';
+import '../core/enums/transaction_status.dart';
 import '../models/financial_records.dart';
 import 'financial_semantics.dart';
 
+enum CategoryEvidence { parsedTransaction, merchantNameHint }
+
+enum IncomeSourceHint {
+  person,
+  organization,
+  financialInstitution,
+  governmentInstitution,
+  unknown,
+}
+
+class IncomeSourceAssessment {
+  final IncomeSourceHint hint;
+  final String reason;
+  const IncomeSourceAssessment(this.hint, this.reason);
+  String get label => switch (hint) {
+    IncomeSourceHint.person => 'Possible individual sender',
+    IncomeSourceHint.organization => 'Organization wording',
+    IncomeSourceHint.financialInstitution => 'Financial-institution wording',
+    IncomeSourceHint.governmentInstitution => 'Government-institution wording',
+    IncomeSourceHint.unknown => 'Source not established',
+  };
+}
+
 class AutomaticCategoryMatch {
   final String categoryId, reason;
-  const AutomaticCategoryMatch(this.categoryId, this.reason);
+  final CategoryEvidence evidence;
+  const AutomaticCategoryMatch(
+    this.categoryId,
+    this.reason, {
+    this.evidence = CategoryEvidence.merchantNameHint,
+  });
+  bool get mayApplyAutomatically =>
+      evidence == CategoryEvidence.parsedTransaction;
+  String get evidenceLabel => mayApplyAutomatically
+      ? 'Parsed transaction type'
+      : 'Name hint - needs your review';
 }
 
 /// Offline, explainable merchant/source hints. No location, amount, surname,
 /// raw SMS marketing text, fuzzy ownership or salary/loan guesses.
 class AutomaticCategoryMatcher {
+  static const version = 'purpose_review_v5';
   const AutomaticCategoryMatcher();
-  AutomaticCategoryMatch? match(FinancialRecord record) {
-    if (FinancialSemantics.isExpenseReversal(record)) return null;
-    final movement = const FinancialSemantics().classify(record);
-    if (movement != MovementClass.income && movement != MovementClass.expense) {
+
+  IncomeSourceAssessment? assessIncomeSource(FinancialRecord record) {
+    if (record.status != TransactionStatus.successful ||
+        const FinancialSemantics().classify(record) != MovementClass.income ||
+        FinancialSemantics.isExpenseReversal(record)) {
       return null;
     }
-    final name = (record.party?.name ?? '')
-        .toLowerCase()
-        .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
-        .trim();
+    final fullName = _name(record);
+    final routed = fullName.contains(' via ');
+    // The intermediary after "via" is not necessarily the original payer.
+    final name = routed ? fullName.split(' via ').first.trim() : fullName;
+    bool has(List<String> words) =>
+        words.any((w) => ' $name '.contains(' $w '));
+    if (has(['knec', 'kenya national examinations council'])) {
+      return const IncomeSourceAssessment(
+        IncomeSourceHint.governmentInstitution,
+        'KNEC identifies a government institution. Salary, examination fees, reimbursement or another purpose must be confirmed separately.',
+      );
+    }
+    if (has([
+      'bank',
+      'microfinance',
+      'sacco',
+      'insurance',
+      'ncba',
+      'absa',
+      'stanbic',
+      'kcb',
+      'dtb',
+    ])) {
+      return const IncomeSourceAssessment(
+        IncomeSourceHint.financialInstitution,
+        'Institution wording in the sender name. This does not establish ownership, salary, interest or profit.',
+      );
+    }
+    if ((!routed && record.party?.type == PartyType.business) ||
+        has([
+          'limited',
+          'ltd',
+          'plc',
+          'llc',
+          'company',
+          'corporation',
+          'enterprises',
+        ])) {
+      return const IncomeSourceAssessment(
+        IncomeSourceHint.organization,
+        'Business metadata or organization wording. Payment purpose is unknown.',
+      );
+    }
+    if (routed) {
+      return const IncomeSourceAssessment(
+        IncomeSourceHint.unknown,
+        'The payment names an intermediary after via. This establishes a route, not the original payer, country or salary. Choose the source if known.',
+      );
+    }
+    final phone =
+        record.party?.phone?.replaceAll(RegExp(r'[^0-9*+]'), '') ?? '';
+    if (record.party?.type == PartyType.person && phone.length >= 7) {
+      return const IncomeSourceAssessment(
+        IncomeSourceHint.person,
+        'A phone-bearing sender is a possible individual, not verified person identity. A gift or salary is not inferred.',
+      );
+    }
+    return const IncomeSourceAssessment(
+      IncomeSourceHint.unknown,
+      'The parser person label alone is insufficient: name-only senders can also be companies. Choose the payment purpose separately.',
+    );
+  }
+
+  String _name(FinancialRecord record) => (record.party?.name ?? '')
+      .toLowerCase()
+      .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
+      .trim();
+
+  AutomaticCategoryMatch? match(FinancialRecord record) {
+    if (record.status != TransactionStatus.successful ||
+        FinancialSemantics.isExpenseReversal(record)) {
+      return null;
+    }
+    final movement = const FinancialSemantics().classify(record);
+    if (movement != MovementClass.expense) {
+      return null;
+    }
+    final name = _name(record);
     bool contains(List<String> terms) =>
         terms.any((term) => ' $name '.contains(' $term '));
     final institution = contains([
@@ -38,46 +148,34 @@ class AutomaticCategoryMatcher {
       'dtb',
       'i m bank',
     ]);
-    if (movement == MovementClass.income) {
-      if (institution) {
-        return const AutomaticCategoryMatch(
-          'builtin.income.institutions',
-          'Recognized financial-institution wording; source only, not proof of salary or profit.',
-        );
-      }
-      if (record.party?.type == PartyType.business ||
-          contains([
-            'limited',
-            'ltd',
-            'plc',
-            'company',
-            'corporation',
-            'enterprises',
-          ])) {
-        return const AutomaticCategoryMatch(
-          'builtin.income.companies',
-          'Business sender; the payment purpose is not assumed to be salary.',
-        );
-      }
-      if (record.party?.type == PartyType.person) {
-        return const AutomaticCategoryMatch(
-          'builtin.income.people',
-          'Person sender; the payment is not assumed to be a gift.',
-        );
-      }
-      return null;
-    }
     if (record.subtype == RecordSubtype.airtimePurchase ||
         record.subtype == RecordSubtype.airtimeTopUp) {
       return const AutomaticCategoryMatch(
         'builtin.expense.airtime',
-        'Parsed airtime transaction.',
+        'The parsed transaction explicitly identifies airtime; no merchant-name guess is used.',
+        evidence: CategoryEvidence.parsedTransaction,
       );
     }
     // A person's display name is not a merchant category.
     if (record.party?.type == PartyType.person ||
         record.party?.type == PartyType.self) {
       return null;
+    }
+    final cyber = contains([
+      'cyber cafe',
+      'cybercafe',
+      'cyber café',
+      'internet cafe',
+      'internet café',
+      'printing',
+      'photocopy',
+      'photocopying',
+    ]);
+    if (cyber) {
+      return const AutomaticCategoryMatch(
+        'builtin.expense.other',
+        'Internet, printing or document-service wording; not dining. Choose the actual purpose if known.',
+      );
     }
     final candidates = <AutomaticCategoryMatch>[
       if (contains([
@@ -93,8 +191,8 @@ class AutomaticCategoryMatcher {
         'superstore',
       ]))
         const AutomaticCategoryMatch(
-          'builtin.expense.food',
-          'Supermarket merchant name; individual purchased items are unknown.',
+          'builtin.expense.shopping',
+          'General supermarket shopping; purchased items are unknown. Choose a more specific category if appropriate.',
         ),
       if (contains([
         'restaurant',

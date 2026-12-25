@@ -9,6 +9,7 @@ import '../../providers/repository_providers.dart';
 import '../../models/activity_filter.dart';
 import '../../models/financial_period.dart';
 import '../activity/activity_screen.dart';
+import 'category_review_screen.dart';
 
 class CategoriesScreen extends ConsumerStatefulWidget {
   const CategoriesScreen({super.key});
@@ -270,10 +271,20 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                   ),
                   data: (all) {
                     final visible = all
-                        .where((c) => c.kind == _kind && !c.isHidden)
+                        .where(
+                          (c) =>
+                              c.kind == _kind &&
+                              !c.isHidden &&
+                              !isLegacyIncomeSourceCategory(c.id),
+                        )
                         .toList();
                     final hidden = all
-                        .where((c) => c.kind == _kind && c.isHidden)
+                        .where(
+                          (c) =>
+                              c.kind == _kind &&
+                              c.isHidden &&
+                              !isLegacyIncomeSourceCategory(c.id),
+                        )
                         .toList();
                     return ListView(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
@@ -291,14 +302,14 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Automatic categories',
+                                  'Review category suggestions',
                                   style: Theme.of(
                                     context,
                                   ).textTheme.titleMedium,
                                 ),
                                 const SizedBox(height: 8),
                                 const Text(
-                                  'Recognizable merchants and income sources are categorized on import. Your choices and saved rules take priority. Ambiguous names stay uncategorized.',
+                                  'Preview suggestions before applying them. Merchant names are hints; income sources are separate from purpose. Your choices and saved rules take priority.',
                                 ),
                                 Wrap(
                                   spacing: 8,
@@ -307,30 +318,16 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                                       icon: const Icon(
                                         Icons.auto_awesome_outlined,
                                       ),
-                                      label: const Text(
-                                        'Categorize stored transactions',
-                                      ),
+                                      label: const Text('Preview and review'),
                                       onPressed: _busy
                                           ? null
-                                          : () => _run(() async {
-                                              final repository = ref.read(
-                                                categoriesRepositoryProvider,
-                                              );
-                                              await repository.applyRules();
-                                              final changed = await repository
-                                                  .applyAutomatic();
-                                              if (context.mounted) {
-                                                ScaffoldMessenger.of(
-                                                  context,
-                                                ).showSnackBar(
-                                                  SnackBar(
-                                                    content: Text(
-                                                      '$changed automatic categories updated. Your corrections are preserved.',
-                                                    ),
-                                                  ),
-                                                );
-                                              }
-                                            }),
+                                          : () => Navigator.push(
+                                              context,
+                                              MaterialPageRoute<void>(
+                                                builder: (_) =>
+                                                    const CategoryReviewScreen(),
+                                              ),
+                                            ),
                                     ),
                                     TextButton.icon(
                                       icon: const Icon(
@@ -397,7 +394,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                                 ),
                                 child: ExpansionTile(
                                   title: const Text(
-                                    'Automatic categorization rules',
+                                    'Your saved category rules',
                                   ),
                                   subtitle: const Text(
                                     'Removing a rule keeps existing categories; future transactions stop matching.',

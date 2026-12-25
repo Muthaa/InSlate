@@ -9,6 +9,7 @@ import 'package:inslate/models/financial_period.dart';
 import 'package:inslate/models/financial_records.dart' as domain;
 import 'package:inslate/models/transaction_category.dart';
 import 'package:inslate/repositories/insights_repository.dart';
+import 'package:inslate/repositories/category_review_repository.dart';
 import 'package:inslate/repositories/financial_records_repository.dart';
 import 'package:inslate/repositories/categories_repository.dart';
 import 'package:inslate/services/financial_semantics.dart';
@@ -282,4 +283,26 @@ void main() {
       }
     },
   );
+  test('review approval updates live Insights category totals', () async {
+    await save(record(RecordSubtype.airtimePurchase, 100));
+    final iterator = StreamIterator(insights.watch(period));
+    try {
+      await iterator.moveNext();
+      expect(iterator.current.expenseCategories.single.id, isNull);
+      final review = CategoryReviewRepository(db);
+      final page = await review.previewPage();
+      expect(page.items, hasLength(1));
+      final result = await review.applyReviewed(page.items);
+      expect(result.applied, 1);
+      await iterator.moveNext().timeout(const Duration(seconds: 10));
+      expect(
+        iterator.current.expenseCategories.single.id,
+        'builtin.expense.airtime',
+      );
+      expect(iterator.current.expenseCategories.single.amount, 100);
+      expect(iterator.current.totals.expenses, 100);
+    } finally {
+      await iterator.cancel();
+    }
+  });
 }

@@ -199,6 +199,21 @@ class CategoriesRepository {
   });
 
   /// Names alone are deliberately not sufficient for automatic categorization.
+  /// Name matching is used only after explicit category confirmation.
+  static String? confirmedNameIdentity(domain.FinancialRecord record) {
+    if (const AutomaticCategoryMatcher().match(record)?.mayApplyAutomatically ==
+        true) {
+      return jsonEncode(['confirmedType', 'airtime']);
+    }
+    final name = record.party?.name
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
+        .trim();
+    return name == null || name.isEmpty
+        ? null
+        : jsonEncode(['confirmedName', name]);
+  }
+
   static String? ruleIdentity(domain.FinancialRecord record) {
     final party = record.party;
     if (party == null) return null;
@@ -285,11 +300,7 @@ class CategoriesRepository {
                 ..where(
                   (r) =>
                       r.id.isBiggerThanValue(cursor) &
-                      r.id.isSmallerOrEqualValue(upper) &
-                      r.partyName.isNotNull() &
-                      (r.partyIdentifier.isNotNull() |
-                          r.partyPhone.isNotNull() |
-                          r.partyAccount.isNotNull()),
+                      r.id.isSmallerOrEqualValue(upper),
                 )
                 ..orderBy([(r) => OrderingTerm.asc(r.id)])
                 ..limit(250))
@@ -314,7 +325,9 @@ class CategoriesRepository {
             continue;
           }
           final record = repository.toDomain(row);
-          final rule = active[(ruleIdentity(record), _kind(record)?.name)];
+          final rule =
+              active[(ruleIdentity(record), _kind(record)?.name)] ??
+              active[(confirmedNameIdentity(record), _kind(record)?.name)];
           if (rule == null ||
               (old?.categoryId == rule.categoryId && old?.ruleId == rule.id)) {
             continue;
@@ -340,9 +353,14 @@ class CategoriesRepository {
     }
   }
 
-  /// Apply explainable built-in hints after user rules. Bounded keyset pages;
-  /// never overwrite manual choices, explicit clears or saved-rule assignments.
-  Future<int> applyAutomatic({int afterId = 0, int? throughId}) async {
+  /// Explicitly enabled parsed-type assignments for the caller's new-record
+  /// range. Name hints require preview approval. Existing assignments are kept.
+  Future<int> applyAutomatic({
+    bool enabled = false,
+    int afterId = 0,
+    int? throughId,
+  }) async {
+    if (!enabled) return 0;
     await seedBuiltIns();
     final categories = {
       for (final c in await database.categoriesDao.getCategories()) c.id: c,
@@ -382,14 +400,12 @@ class CategoriesRepository {
         final updates = <RecordCategoryAssignmentsCompanion>[];
         for (final row in rows) {
           final old = assignments[row.id];
-          if (old != null &&
-              old.origin != CategoryAssignmentOrigin.automatic.name) {
-            continue;
-          }
+          if (old != null) continue;
           final record = repository.toDomain(row);
           if (record.status != TransactionStatus.successful) continue;
           final match = const AutomaticCategoryMatcher().match(record);
           if (match == null ||
+              !match.mayApplyAutomatically ||
               categories[match.categoryId]?.isHidden != false ||
               categories[match.categoryId]?.kind != _kind(record)?.name ||
               old?.categoryId == match.categoryId) {

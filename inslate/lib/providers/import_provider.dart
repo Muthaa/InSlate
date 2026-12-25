@@ -13,6 +13,7 @@ import 'activity_provider.dart';
 import '../repositories/raw_messages_repository.dart';
 import '../repositories/balance_evidence_repository.dart';
 import 'database_provider.dart';
+import 'app_preferences_provider.dart';
 
 final importProvider = NotifierProvider<ImportNotifier, ImportProgress>(
   ImportNotifier.new,
@@ -41,6 +42,9 @@ class ImportNotifier extends Notifier<ImportProgress> {
       classifier: MpesaMessageClassifier(),
       financialRecordsRepository: financialRecordsRepository,
       rawMessagesRepository: _rawMessagesRepository,
+      systemCategorizationEnabled: () async => (await ref.read(
+        appPreferencesProvider.future,
+      )).automaticCategoriesEnabled,
       onBatchCommitted: (audit) async {
         for (final entry in audit) {
           await SmsLatencyTracker.instance.committed(
@@ -153,7 +157,6 @@ class ImportNotifier extends Notifier<ImportProgress> {
     try {
       final categories = ref.read(categoriesRepositoryProvider);
       await categories.applyRules();
-      await categories.applyAutomatic();
       await BalanceEvidenceRepository(
         ref.read(databaseProvider),
       ).reconcileFulizaEvidence();

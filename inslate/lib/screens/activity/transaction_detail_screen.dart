@@ -95,7 +95,12 @@ class _TransactionDetailScreenState
                         ),
                         data: (all) {
                           final choices = all
-                              .where((c) => c.kind == kind && !c.isHidden)
+                              .where(
+                                (c) =>
+                                    c.kind == kind &&
+                                    !c.isHidden &&
+                                    !isLegacyIncomeSourceCategory(c.id),
+                              )
                               .toList();
                           if (choices.isEmpty) {
                             return const Center(
@@ -183,6 +188,31 @@ class _TransactionDetailScreenState
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (kind == CategoryKind.income && originalId == null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Income source hint (unverified)',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                Text(
+                  const AutomaticCategoryMatcher()
+                          .assessIncomeSource(record)
+                          ?.label ??
+                      'Source not established',
+                ),
+                Text(
+                  const AutomaticCategoryMatcher()
+                          .assessIncomeSource(record)
+                          ?.reason ??
+                      'Choose the payment purpose separately.',
+                ),
+              ],
+            ),
+          ),
         const Text(
           'Category',
           style: TextStyle(
@@ -231,10 +261,19 @@ class _TransactionDetailScreenState
                                   ? 'Automatically categorized by a previous rule'
                                   : 'Automatically categorized by a saved rule',
                             ),
+                          if (isLegacyIncomeSourceCategory(
+                            assignment?.categoryId,
+                          ))
+                            const Text(
+                              'Legacy income-source label. It does not establish payment purpose. The stored assignment is kept until you change or remove it.',
+                            ),
                           if (assignment?.origin ==
-                              CategoryAssignmentOrigin.automatic)
+                                  CategoryAssignmentOrigin.automatic &&
+                              !isLegacyIncomeSourceCategory(
+                                assignment?.categoryId,
+                              ))
                             Text(
-                              'Automatic category · ${const AutomaticCategoryMatcher().match(record)?.reason ?? 'Merchant/source match.'} You can change it.',
+                              'System category. ${const AutomaticCategoryMatcher().match(record)?.reason ?? 'Earlier automatic assignment; review its purpose.'} You can change it.',
                             ),
                           if (originalId != null)
                             const Text('Inherited from original transaction'),

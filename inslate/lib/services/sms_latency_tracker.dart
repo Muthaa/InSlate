@@ -40,6 +40,7 @@ class SmsLatencyTracker {
   );
   static final instance = SmsLatencyTracker();
   final Map<String, SmsLatencyTrace> _pending = {};
+  final Set<Future<void>> _writes = {};
   final bool active;
   final DateTime Function() now;
   final void Function(String) output;
@@ -185,7 +186,15 @@ class SmsLatencyTracker {
           'SMS_LATENCY trace=${trace.id} stage=screen_updated screen=$screen at=${end.toUtc().toIso8601String()} event_to_save_us=${trace.saveMicros} save_to_screen_us=$saveToScreen event_to_screen_us=$eventToScreen clock=${micros == null ? 'wall_resume' : 'monotonic'}';
       output(line);
       _pending.remove(source);
-      if (persist) unawaited(_finish(trace, line));
+      if (persist) {
+        final write = _finish(trace, line);
+        _writes.add(write);
+        unawaited(
+          write.whenComplete(() {
+            _writes.remove(write);
+          }),
+        );
+      }
     }
   }
 
@@ -198,6 +207,14 @@ class SmsLatencyTracker {
       if (await file.exists()) await file.delete();
     } catch (_) {
       /* Best effort diagnostics only. */
+    }
+  }
+
+  /// Finish best-effort diagnostic I/O before a controlled shutdown or test
+  /// removes its private storage. This does not delay the normal UI path.
+  Future<void> flush() async {
+    while (_writes.isNotEmpty) {
+      await Future.wait(_writes.toList());
     }
   }
 }

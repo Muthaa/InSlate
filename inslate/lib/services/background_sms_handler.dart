@@ -2,6 +2,8 @@ import 'package:another_telephony/telephony.dart';
 import 'package:flutter/widgets.dart';
 import 'sms_source_id.dart';
 import 'sms_latency_tracker.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'app_preferences.dart';
 import '../database/app_database.dart';
 import '../library/classifiers/mpesa_message_classifier.dart';
 import '../models/raw_message.dart' as domain;
@@ -38,6 +40,11 @@ Future<void> backgroundSmsHandler(SmsMessage sms) async {
       classifier: MpesaMessageClassifier(),
       financialRecordsRepository: financialRecordsRepository,
       rawMessagesRepository: rawMessagesRepository,
+      systemCategorizationEnabled: () async {
+        final preferences = await SharedPreferences.getInstance();
+        await preferences.reload();
+        return AppPreferences(preferences).automaticCategoriesEnabled;
+      },
       onBatchCommitted: (audit) async {
         for (final entry in audit) {
           await SmsLatencyTracker.instance.committed(

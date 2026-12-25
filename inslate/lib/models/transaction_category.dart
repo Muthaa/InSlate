@@ -57,24 +57,6 @@ const builtInCategories = [
     isBuiltIn: true,
   ),
   TransactionCategory(
-    id: 'builtin.income.people',
-    name: 'From people',
-    kind: CategoryKind.income,
-    isBuiltIn: true,
-  ),
-  TransactionCategory(
-    id: 'builtin.income.companies',
-    name: 'From companies',
-    kind: CategoryKind.income,
-    isBuiltIn: true,
-  ),
-  TransactionCategory(
-    id: 'builtin.income.institutions',
-    name: 'From financial institutions',
-    kind: CategoryKind.income,
-    isBuiltIn: true,
-  ),
-  TransactionCategory(
     id: 'builtin.expense.food',
     name: 'Food & groceries',
     kind: CategoryKind.expense,
@@ -171,3 +153,11 @@ const builtInCategories = [
     isBuiltIn: true,
   ),
 ];
+
+/// Retained stored IDs may exist from the earlier source-as-purpose feature.
+/// They are reviewable legacy choices, not offered as new purpose categories.
+bool isLegacyIncomeSourceCategory(String? id) => const {
+  'builtin.income.people',
+  'builtin.income.companies',
+  'builtin.income.institutions',
+}.contains(id);

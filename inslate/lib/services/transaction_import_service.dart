@@ -10,6 +10,7 @@ import '../repositories/financial_records_repository.dart';
 import '../repositories/raw_messages_repository.dart';
 import '../sources/transaction_source.dart';
 import 'import_logger.dart';
+import '../repositories/categories_repository.dart';
 import 'paybill_reversal_parser.dart';
 import '../repositories/paybill_reversals_repository.dart';
 
@@ -30,6 +31,7 @@ class TransactionImportService {
   final RawMessagesRepository rawMessagesRepository;
   final void Function(ImportProgress progress)? onProgress;
   final Future<void> Function(List<SmsImportAudit>)? onBatchCommitted;
+  final Future<bool> Function()? systemCategorizationEnabled;
   Future<void> _pending = Future.value();
 
   TransactionImportService({
@@ -38,6 +40,7 @@ class TransactionImportService {
     required this.rawMessagesRepository,
     this.onProgress,
     this.onBatchCommitted,
+    this.systemCategorizationEnabled,
   });
 
   // Serialize overlapping manual, catch-up and incoming foreground calls.
@@ -49,6 +52,10 @@ class TransactionImportService {
   }
 
   Future<ImportResult> _importMessages(List<RawMessage> messages) async {
+    var systemEnabled = false;
+    try {
+      systemEnabled = await systemCategorizationEnabled?.call() ?? false;
+    } catch (_) {}
     final audit = <SmsImportAudit>[];
     var rawCreated = 0;
     var evidenceCreated = 0;
@@ -194,7 +201,26 @@ class TransactionImportService {
             ).extractNewMpesaMessages(toSave.map((m) => m.id).toList());
             batchEvidence = await evidenceCount() - before;
           }
+          final beforeSystem = systemEnabled
+              ? (await database
+                        .customSelect(
+                          'SELECT COALESCE(MAX(id),0) AS id FROM financial_records',
+                        )
+                        .getSingle())
+                    .read<int>('id')
+              : 0;
           await financialRecordsRepository.saveAll(records);
+          if (systemEnabled) {
+            var stillEnabled = false;
+            try {
+              stillEnabled = await systemCategorizationEnabled?.call() ?? false;
+            } catch (_) {}
+            if (stillEnabled) {
+              await CategoriesRepository(
+                database,
+              ).applyAutomatic(enabled: true, afterId: beforeSystem);
+            }
+          }
           final reversals = await PayBillReversalsRepository(
             database,
           ).process(reversalIndexes.keys.toList());

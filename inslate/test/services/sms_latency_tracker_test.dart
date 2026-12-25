@@ -158,6 +158,7 @@ void main() {
       foreground.screenUpdated(['background-test'], 'Home');
       expect(logs.last, contains('clock=wall_resume'));
       expect(logs.last, contains('save_to_screen_us=2000000'));
+      await foreground.flush();
     },
   );
 

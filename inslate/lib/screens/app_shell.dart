@@ -7,6 +7,7 @@ import 'insights/insights_screen.dart';
 import 'activity/activity_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/import_provider.dart';
+import '../providers/insights_provider.dart';
 
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key});
@@ -29,6 +30,7 @@ class _AppShellState extends ConsumerState<AppShell>
   ];
 
   void _selectTab(int index) {
+    if (index == 2) ref.invalidate(insightsProvider);
     setState(() {
       if (index == 1 && !_activityInitialized) {
         _screens[1] = const ActivityScreen();

@@ -24,9 +24,9 @@ class UnspecifiedMovementsCard extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SlateSectionHeading(
-          title: 'Purpose unspecified',
+          title: 'Unresolved instrument movements',
           subtitle:
-              'Principal awaiting a confirmed purpose. Separate from income and expenses; fees remain in Fees.',
+              'Bank/instrument movements awaiting a role: own transfer, income or expense. Separate from missing categories.',
         ),
         const SizedBox(height: 16),
         ref
@@ -43,7 +43,7 @@ class UnspecifiedMovementsCard extends ConsumerWidget {
               data: (summary) =>
                   summary.outgoingCount + summary.incomingCount == 0
                   ? const Text(
-                      'No purpose-unspecified movements in this period.',
+                      'No unresolved instrument movements in this period.',
                     )
                   : LayoutBuilder(
                       builder: (context, constraints) {
