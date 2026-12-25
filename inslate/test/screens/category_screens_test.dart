@@ -72,6 +72,13 @@ void main() {
   }
 
   Future<void> tap(WidgetTester tester, Finder finder) async {
+    if (finder.evaluate().isEmpty) {
+      await tester.scrollUntilVisible(
+        finder,
+        120,
+        scrollable: find.byType(Scrollable).last,
+      );
+    }
     await Scrollable.ensureVisible(tester.element(finder), alignment: 0.1);
     await tester.pumpAndSettle();
     await tester.tap(finder);

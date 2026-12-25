@@ -47,7 +47,10 @@ class _AppLockGateState extends ConsumerState<AppLockGate>
       children: [
         Offstage(
           offstage: covered,
-          child: ExcludeFocus(excluding: covered, child: widget.child),
+          child: TickerMode(
+            enabled: !covered,
+            child: ExcludeFocus(excluding: covered, child: widget.child),
+          ),
         ),
         if (covered)
           AnnotatedRegion<SystemUiOverlayStyle>(

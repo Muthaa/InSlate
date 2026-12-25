@@ -4,7 +4,7 @@ import '../../core/theme/app_theme.dart';
 import '../../models/financial_instrument.dart';
 import '../../providers/financial_instruments_provider.dart';
 import 'instrument_detail_screen.dart';
-import 'instrument_form_screen.dart';
+import 'account_setup_screen.dart';
 import 'instrument_presentation.dart';
 import 'sms_balance_observations_screen.dart';
 import 'detected_providers_screen.dart';
@@ -23,13 +23,15 @@ class _FinancialInstrumentsScreenState
   Future<void> _create() async {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     final saved = await Navigator.of(context).push<FinancialInstrument>(
-      MaterialPageRoute(builder: (_) => const InstrumentFormScreen()),
+      MaterialPageRoute(builder: (_) => const AccountSetupScreen()),
     );
     if (saved != null && mounted) {
       setState(() => _archived = false);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Instrument created.')));
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => InstrumentDetailScreen(uuid: saved.uuid),
+        ),
+      );
     }
   }
 
@@ -57,7 +59,7 @@ class _FinancialInstrumentsScreenState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Financial Instruments'),
+                Text('Accounts'),
                 Text(
                   'Registered products and accounts to review',
                   maxLines: 1,
@@ -75,7 +77,7 @@ class _FinancialInstrumentsScreenState
     floatingActionButton: FloatingActionButton.extended(
       onPressed: _create,
       icon: const Icon(Icons.add),
-      label: const Text('New instrument'),
+      label: const Text('Set up account'),
     ),
     body: SafeArea(
       top: false,
@@ -94,8 +96,8 @@ class _FinancialInstrumentsScreenState
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
             child: SegmentedButton<bool>(
               segments: const [
-                ButtonSegment(value: false, label: Text('Registered')),
-                ButtonSegment(value: true, label: Text('Accounts to review')),
+                ButtonSegment(value: false, label: Text('Your accounts')),
+                ButtonSegment(value: true, label: Text('Suggested')),
               ],
               selected: {_review},
               onSelectionChanged: (values) =>

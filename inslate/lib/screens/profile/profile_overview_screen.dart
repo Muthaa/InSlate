@@ -6,6 +6,7 @@ import '../../providers/app_preferences_provider.dart';
 import '../../widgets/local_avatar_button.dart';
 import '../../widgets/responsive_card_grid.dart';
 import 'profile_screen.dart';
+import 'profile_balances_card.dart';
 import 'your_data_screen.dart';
 import 'settings_screen.dart';
 import '../budgets/budgets_screen.dart';
@@ -86,23 +87,8 @@ class ProfileOverviewScreen extends ConsumerWidget {
                                 ),
                               ),
                               const SizedBox(height: 4),
-                              const Text.rich(
-                                TextSpan(
-                                  children: [
-                                    TextSpan(
-                                      text:
-                                          'Personal finances, on your device ',
-                                    ),
-                                    WidgetSpan(
-                                      alignment: PlaceholderAlignment.middle,
-                                      child: Icon(
-                                        Icons.phonelink_lock_outlined,
-                                        color: Colors.white70,
-                                        size: 14,
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                              const Text(
+                                'Personal finances',
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: Colors.white70,
@@ -127,15 +113,12 @@ class ProfileOverviewScreen extends ConsumerWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Stored locally. No online account or cloud sync.',
-                      style: TextStyle(fontSize: 11, color: Colors.white70),
-                    ),
                   ],
                 ),
               ),
             ),
+        const ProfileBalancesCard(),
+        const SizedBox(height: 18),
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: Text(
@@ -231,7 +214,7 @@ class _FinanceGrid extends StatelessWidget {
               screen: const CategoriesScreen(),
             ),
             (
-              title: 'Financial Instruments',
+              title: 'Accounts',
               subtitle: 'Manage your registered accounts and products',
               icon: Icons.account_balance_outlined,
               accent: SlateColors.brandBlue,

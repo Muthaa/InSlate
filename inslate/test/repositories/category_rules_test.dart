@@ -71,7 +71,14 @@ void main() {
       ]);
       final rows = await db.financialRecordsDao.getAllRecords();
       expect((await categories.getAssignment(rows[3].id))!.categoryId, food);
-      expect(await categories.getAssignment(rows[4].id), isNull);
+      expect(
+        (await categories.getAssignment(rows[4].id))!.categoryId,
+        'builtin.income.companies',
+      );
+      expect(
+        (await categories.getAssignment(rows[4].id))!.origin,
+        CategoryAssignmentOrigin.automatic,
+      );
     },
   );
   test('manual and explicit uncategorized override rule updates', () async {
@@ -121,7 +128,14 @@ void main() {
       );
       expect(await categories.getAssignment(different), isNull);
       final income = await save(subtype: RecordSubtype.receiveMoney);
-      expect(await categories.getAssignment(income), isNull);
+      expect(
+        (await categories.getAssignment(income))!.categoryId,
+        'builtin.income.companies',
+      );
+      expect(
+        (await categories.getAssignment(income))!.origin,
+        CategoryAssignmentOrigin.automatic,
+      );
       await expectLater(
         categories.assignSimilar(recordId: income, categoryId: food),
         throwsArgumentError,

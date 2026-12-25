@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:inslate/core/theme/app_theme.dart';
+import 'package:inslate/providers/balance_evidence_provider.dart';
 import 'package:inslate/screens/profile/profile_overview_screen.dart';
 
 void main() {
@@ -48,6 +49,9 @@ void main() {
         final boundary = GlobalKey();
         await tester.pumpWidget(
           ProviderScope(
+            overrides: [
+              smsWalletBalancesProvider.overrideWith((ref) async => []),
+            ],
             child: RepaintBoundary(
               key: boundary,
               child: MaterialApp(
@@ -65,6 +69,11 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        expect(find.byIcon(Icons.rocket_launch_rounded), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('profile.menu.Budgets')),
+          120,
+        );
         final budgets = tester.getRect(
           find.byKey(const ValueKey('profile.menu.Budgets')),
         );
@@ -80,7 +89,7 @@ void main() {
           expect(data.height, budgets.height);
           expect(data.left, greaterThan(budgets.right));
         }
-        expect(find.byIcon(Icons.rocket_launch_rounded), findsOneWidget);
+
         expect(tester.takeException(), isNull);
         final directory = Platform.environment['SLATE_CAPTURE_DIR'];
         if (directory != null && !largeText) {
@@ -100,7 +109,7 @@ void main() {
           });
         }
         await tester.ensureVisible(
-          find.byKey(const ValueKey('profile.menu.Financial Instruments')),
+          find.byKey(const ValueKey('profile.menu.Accounts')),
         );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);

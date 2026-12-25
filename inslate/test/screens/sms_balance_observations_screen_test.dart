@@ -142,7 +142,7 @@ void main() {
       expect(find.text('No SMS balance observations.'), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
-      expect(find.text('Financial Instruments'), findsOneWidget);
+      expect(find.text('Accounts'), findsOneWidget);
     },
   );
   testUi(

@@ -52,7 +52,7 @@ void main() {
       expect(ids.toSet(), hasLength(123));
       expect(ids, orderedEquals(List.generate(123, (i) => 123 - i)));
       expect(await repository.countActivity(filter), 124);
-      expect(db.schemaVersion, 11);
+      expect(db.schemaVersion, 12);
       final plan = await db
           .customSelect(
             'EXPLAIN QUERY PLAN SELECT id FROM financial_records WHERE COALESCE(transaction_date, received_at) < 9999999999 ORDER BY COALESCE(transaction_date, received_at) DESC, id DESC LIMIT 50',

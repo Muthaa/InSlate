@@ -36,6 +36,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Saved mappings and advanced settings'));
+      await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.widgetWithText(FilledButton, 'Confirm mapping'),
         150,
@@ -155,7 +157,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.text(provider), findsOneWidget);
-        expect(find.text('Register an instrument'), findsOneWidget);
+        expect(find.text('Set up account'), findsOneWidget);
         expect(find.text('Review activity'), findsOneWidget);
         expect(find.textContaining('Purpose unspecified.'), findsOneWidget);
       } finally {
@@ -194,6 +196,17 @@ void main() {
             ),
           ),
         );
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.text('Saved mappings and advanced settings'),
+          150,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.ensureVisible(
+          find.text('Saved mappings and advanced settings'),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Saved mappings and advanced settings'));
         await tester.pumpAndSettle();
         await tester.scrollUntilVisible(
           find.byKey(const ValueKey('mapping.reference.Example.ACCOUNT12345')),

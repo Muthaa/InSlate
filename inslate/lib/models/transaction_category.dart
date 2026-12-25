@@ -1,6 +1,11 @@
 enum CategoryKind { expense, income }
 
-enum CategoryAssignmentOrigin { manual, ruleDerived, manualUncategorized }
+enum CategoryAssignmentOrigin {
+  manual,
+  ruleDerived,
+  manualUncategorized,
+  automatic,
+}
 
 /// User-facing purpose, independent of transaction type and subtype.
 class TransactionCategory {
@@ -33,6 +38,42 @@ class CategoryAssignment {
 
 /// IDs are permanent, even when the user edits the display name or visibility.
 const builtInCategories = [
+  TransactionCategory(
+    id: 'builtin.expense.dining',
+    name: 'Dining',
+    kind: CategoryKind.expense,
+    isBuiltIn: true,
+  ),
+  TransactionCategory(
+    id: 'builtin.expense.airtime',
+    name: 'Airtime & data',
+    kind: CategoryKind.expense,
+    isBuiltIn: true,
+  ),
+  TransactionCategory(
+    id: 'builtin.expense.financial',
+    name: 'Financial services',
+    kind: CategoryKind.expense,
+    isBuiltIn: true,
+  ),
+  TransactionCategory(
+    id: 'builtin.income.people',
+    name: 'From people',
+    kind: CategoryKind.income,
+    isBuiltIn: true,
+  ),
+  TransactionCategory(
+    id: 'builtin.income.companies',
+    name: 'From companies',
+    kind: CategoryKind.income,
+    isBuiltIn: true,
+  ),
+  TransactionCategory(
+    id: 'builtin.income.institutions',
+    name: 'From financial institutions',
+    kind: CategoryKind.income,
+    isBuiltIn: true,
+  ),
   TransactionCategory(
     id: 'builtin.expense.food',
     name: 'Food & groceries',

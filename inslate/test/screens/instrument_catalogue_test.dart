@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:inslate/providers/database_provider.dart';
+import 'package:inslate/database/app_database.dart';
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:inslate/core/constants/instrument_catalogue.dart';
 import 'package:inslate/models/financial_instrument.dart';
 import 'package:inslate/screens/instruments/instrument_catalogue_screen.dart';
-import 'package:inslate/screens/instruments/instrument_form_screen.dart';
+import 'package:inslate/screens/instruments/account_setup_screen.dart';
 
 void main() {
   test('consolidation preserves the exact existing SMS recognition terms', () {
@@ -101,9 +104,12 @@ void main() {
   testWidgets(
     'catalogue searches providers and prefills explicit registration',
     (tester) async {
+      final db = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(db.close);
       await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(home: InstrumentCatalogueScreen()),
+        ProviderScope(
+          overrides: [databaseProvider.overrideWithValue(db)],
+          child: const MaterialApp(home: InstrumentCatalogueScreen()),
         ),
       );
       await tester.enterText(find.byType(TextField), 'CIC Asset');
@@ -112,8 +118,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('CIC Asset Management').hitTestable());
       await tester.pumpAndSettle();
-      final form = tester.widget<InstrumentFormScreen>(
-        find.byType(InstrumentFormScreen),
+      final form = tester.widget<AccountSetupScreen>(
+        find.byType(AccountSetupScreen),
       );
       expect(form.suggestedProvider, 'CIC Asset Management');
       expect(form.suggestedType, InstrumentType.investmentAccount);

@@ -4,6 +4,7 @@ import '../services/background_sms_handler.dart';
 import '../models/raw_message.dart';
 import 'transaction_source.dart';
 import '../services/sms_source_id.dart';
+import '../services/sms_latency_tracker.dart';
 
 class SmsTransactionSource implements TransactionSource {
   final Telephony _telephony = Telephony.instance;
@@ -54,7 +55,8 @@ class SmsTransactionSource implements TransactionSource {
   }) {
     _telephony.listenIncomingSms(
       onNewMessage: (SmsMessage sms) {
-        debugPrint('INCOMING SMS | sender=${sms.address} | id=${sms.id}');
+        final eventAt = DateTime.now();
+        final watch = Stopwatch()..start();
 
         final sender = sms.address?.trim().toUpperCase();
 
@@ -62,7 +64,14 @@ class SmsTransactionSource implements TransactionSource {
           return;
         }
 
-        onMessage(_toRawMessage(sms));
+        final message = _toRawMessage(sms);
+        SmsLatencyTracker.instance.received(
+          message.id,
+          'foreground',
+          eventAt: eventAt,
+          watch: watch,
+        );
+        onMessage(message);
       },
       onBackgroundMessage: backgroundSmsHandler,
       listenInBackground: true,

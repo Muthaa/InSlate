@@ -9,7 +9,7 @@ import 'package:inslate/models/party.dart';
 import 'package:inslate/providers/database_provider.dart';
 import 'package:inslate/repositories/financial_records_repository.dart';
 import 'package:inslate/screens/instruments/financial_instruments_screen.dart';
-import 'package:inslate/screens/instruments/instrument_form_screen.dart';
+import 'package:inslate/screens/instruments/account_setup_screen.dart';
 import 'package:inslate/screens/activity/activity_screen.dart';
 import '../services/financial_summary_service_test.dart' show record;
 
@@ -53,7 +53,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.text('No active instruments'), findsOneWidget);
-        await tester.tap(find.text('Accounts to review'));
+        await tester.tap(find.text('Suggested'));
         await tester.pumpAndSettle();
         expect(find.text('Example Fund'), findsOneWidget);
         expect(find.text('example fund'), findsNothing);
@@ -83,31 +83,41 @@ void main() {
         expect(
           tester
               .widget<TextFormField>(
-                find.byKey(const ValueKey('instrument.provider')),
+                find.byKey(const ValueKey('setup.provider')),
               )
               .controller!
               .text,
           'Example Fund',
         );
         await tester.enterText(
-          find.byKey(const ValueKey('instrument.name')),
+          find.byKey(const ValueKey('setup.name')),
           'My investment',
         );
         tester.testTextInput.hide();
         await tester.pumpAndSettle();
-        await tester.scrollUntilVisible(
-          find.text('Save instrument').hitTestable(),
-          200,
-          scrollable: find
-              .descendant(
-                of: find.byType(InstrumentFormScreen),
-                matching: find.byType(Scrollable),
-              )
-              .first,
-        );
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Save instrument'));
-        await tester.pumpAndSettle();
+        for (final finder in [
+          find.byType(CheckboxListTile),
+          find.byKey(const ValueKey('setup.continue')),
+          find.byKey(const ValueKey('setup.continue')),
+          find.byKey(const ValueKey('setup.continue')),
+        ]) {
+          if (finder.evaluate().isEmpty) {
+            await tester.scrollUntilVisible(
+              finder,
+              200,
+              scrollable: find
+                  .descendant(
+                    of: find.byType(AccountSetupScreen),
+                    matching: find.byType(Scrollable),
+                  )
+                  .first,
+            );
+          }
+          await tester.ensureVisible(finder);
+          await tester.pumpAndSettle();
+          await tester.tap(finder);
+          await tester.pumpAndSettle();
+        }
         final accounts = await tester.runAsync(
           () => db.select(db.accounts).get(),
         );
@@ -123,7 +133,7 @@ void main() {
           ),
           findsOneWidget,
         );
-        expect(find.text('Add another instrument'), findsOneWidget);
+        expect(find.text('Set up another account'), findsOneWidget);
         expect(find.text('Open registered instrument'), findsOneWidget);
         await tester.ensureVisible(find.text('Open registered instrument'));
         await tester.pumpAndSettle();

@@ -184,20 +184,20 @@ void main() {
       expect(find.text('Raw SMS messages: 0'), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(find.text('Financial Instruments'), 150);
-      await tester.tap(find.text('Financial Instruments'));
+      await tester.scrollUntilVisible(find.text('Accounts'), 150);
+      await tester.tap(find.text('Accounts'));
       await tester.pumpAndSettle();
       expect(find.text('No active instruments'), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
-      expect(find.text('Financial Instruments'), findsOneWidget);
+      expect(find.text('Accounts'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('Categories'), 150);
       await tester.tap(find.text('Categories'));
       await tester.pumpAndSettle();
       expect(find.text('Categories'), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
-      expect(find.text('Financial Instruments'), findsOneWidget);
+      expect(find.text('Accounts'), findsOneWidget);
     } finally {
       await tester.pump(Duration.zero);
       await tester.runAsync(() => database.close());

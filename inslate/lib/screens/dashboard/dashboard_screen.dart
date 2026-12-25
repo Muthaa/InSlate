@@ -14,6 +14,7 @@ import '../../services/financial_breakdown_service.dart';
 import '../../core/presentation/financial_presentation.dart';
 import '../../widgets/financial_group_row.dart';
 import '../../widgets/transaction_row.dart';
+import '../../widgets/sms_latency_frame_probe.dart';
 import '../../providers/dashboard_provider.dart';
 import '../../providers/financial_summary_provider.dart';
 import '../../models/financial_period.dart';
@@ -84,7 +85,13 @@ class _DashboardView extends ConsumerWidget {
                   pending: summary.period != period,
                   child: SliverIgnorePointer(
                     ignoring: summary.period != period,
-                    sliver: _DashboardContent(summary: summary),
+                    sliver: SmsLatencyFrameProbe(
+                      sources: summary.period == period
+                          ? dashboardLatencySources[summary] ?? const []
+                          : const [],
+                      screen: 'Home',
+                      child: _DashboardContent(summary: summary),
+                    ),
                   ),
                 );
               },

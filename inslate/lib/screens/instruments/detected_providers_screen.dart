@@ -7,7 +7,7 @@ import '../../core/constants/instrument_catalogue.dart';
 import '../../providers/financial_instruments_provider.dart';
 import '../../providers/detected_providers_provider.dart';
 import '../activity/activity_screen.dart';
-import 'instrument_form_screen.dart';
+import 'account_setup_screen.dart';
 import 'instrument_detail_screen.dart';
 import 'instrument_mapping_screen.dart';
 
@@ -308,16 +308,21 @@ class _DetectedProvidersScreenState
                                                   ).isNotEmpty,
                                             ) ==
                                         true
-                                    ? 'Add another instrument'
-                                    : 'Register an instrument',
+                                    ? 'Set up another account'
+                                    : 'Set up account',
                               ),
                               onPressed: () async {
                                 final instrument =
                                     await Navigator.push<FinancialInstrument>(
                                       context,
                                       MaterialPageRoute(
-                                        builder: (_) => InstrumentFormScreen(
+                                        builder: (_) => AccountSetupScreen(
                                           suggestedProvider: provider.name,
+                                          suggestedReference: group.length == 1
+                                              ? provider
+                                                    .providerReference
+                                                    ?.reference
+                                              : null,
                                           suggestedType: provider.suggestedType,
                                         ),
                                       ),

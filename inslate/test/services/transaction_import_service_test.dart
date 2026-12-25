@@ -926,7 +926,7 @@ UFSNY9B1NP Confirmed. Ksh300.00 sent to TEST USER 0700000000 on 28/6/26 at 11:47
         );
         expect(product.amountMinor, entry.value.$2);
         expect(product.origin, 'sms_reported');
-        expect(product.extractionVersion, 'mpesa_products_v1');
+        expect(product.extractionVersion, 'mpesa_products_v2');
         expect(product.currency, 'KES');
         expect(product.timeBasis, 'raw_message_received_at_proxy');
         final raw = (await database.rawMessagesDao.getAllMessages()).single;

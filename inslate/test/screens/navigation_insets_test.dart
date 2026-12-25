@@ -225,9 +225,9 @@ void main() {
       device(tester);
       await open(tester);
       await tab(tester, 'Profile');
-      await tester.ensureVisible(find.text('Financial Instruments'));
+      await tester.ensureVisible(find.text('Accounts'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Financial Instruments'));
+      await tester.tap(find.text('Accounts'));
       await tester.pumpAndSettle();
       expect(find.byType(FinancialInstrumentsScreen), findsOneWidget);
       expect(find.byType(NavigationBar), findsNothing);

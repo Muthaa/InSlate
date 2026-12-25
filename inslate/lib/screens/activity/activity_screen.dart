@@ -16,6 +16,7 @@ import '../../models/financial_records.dart';
 import '../../services/activity_grouping.dart';
 import '../../services/financial_semantics.dart';
 import '../../widgets/transaction_row.dart';
+import '../../widgets/sms_latency_frame_probe.dart';
 import 'transaction_detail_screen.dart';
 
 /// The same entry point can be pushed with a typed Dashboard drill-down filter.
@@ -812,7 +813,15 @@ class _ActivityContentState extends ConsumerState<ActivityContent> {
               ),
             ),
         ],
-        content: _timeline(timeline),
+        content: SmsLatencyFrameProbe(
+          screen: 'Activity',
+          sources: timeline.loading || timeline.failed
+              ? const []
+              : timeline.records
+                    .map((r) => r.sourceMessageId)
+                    .whereType<String>(),
+          child: _timeline(timeline),
+        ),
       ),
     );
   }

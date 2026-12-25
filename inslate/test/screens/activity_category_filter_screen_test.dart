@@ -123,6 +123,15 @@ void main() {
       tester,
       find.byType(DropdownButtonFormField<ActivityCategoryFilter>),
     );
+    if (find.text(label).evaluate().isEmpty) {
+      await tester.drag(find.byType(Scrollable).last, const Offset(0, 1200));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text(label),
+        120,
+        scrollable: find.byType(Scrollable).last,
+      );
+    }
     await tap(tester, find.text(label).last);
     await tap(tester, find.text('Apply filters'));
   }
