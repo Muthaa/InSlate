@@ -228,6 +228,39 @@ class InstrumentMappingsRepository {
   }
 
   /// One consistent, read-only traversal for counts and bounded preview rows.
+  /// Preview a registration before it exists. Zero is a read-only sentinel;
+  /// every existing numeric link remains a conflict. Nothing is registered.
+  Future<
+    ({MappingResult summary, List<MappingPreviewTransaction> transactions})
+  >
+  previewNewAccount({
+    required String provider,
+    required String reference,
+    required InstrumentPurpose purpose,
+    int offset = 0,
+  }) => database.transaction(() async {
+    _validateReference(provider, reference);
+    if (offset < 0) throw ArgumentError('Invalid page.');
+    final transactions = <MappingPreviewTransaction>[];
+    var seen = 0;
+    final summary = await _apply(
+      [
+        InstrumentMapping(
+          -1,
+          0,
+          InstrumentCatalogue.providerKey(provider),
+          referenceKey(reference),
+          purpose,
+        ),
+      ],
+      persist: false,
+      onPreview: (row) {
+        if (seen++ >= offset && transactions.length < 20) transactions.add(row);
+      },
+    );
+    return (summary: summary, transactions: transactions);
+  });
+
   Future<
     ({MappingResult summary, List<MappingPreviewTransaction> transactions})
   >
@@ -344,6 +377,16 @@ class InstrumentMappingsRepository {
     String provider,
     String reference,
   ) async {
+    _validateReference(provider, reference);
+    final account = await (database.select(
+      database.accounts,
+    )..where((a) => a.id.equals(accountId))).getSingleOrNull();
+    if (account == null || !account.isUserRegistered || !account.isActive) {
+      throw ArgumentError('Choose an active registered instrument.');
+    }
+  }
+
+  void _validateReference(String provider, String reference) {
     if (provider.trim().isEmpty ||
         reference.trim().isEmpty ||
         provider.length > 200 ||
@@ -351,12 +394,6 @@ class InstrumentMappingsRepository {
       throw ArgumentError(
         'Enter a provider and an exact customer account reference.',
       );
-    }
-    final account = await (database.select(
-      database.accounts,
-    )..where((a) => a.id.equals(accountId))).getSingleOrNull();
-    if (account == null || !account.isUserRegistered || !account.isActive) {
-      throw ArgumentError('Choose an active registered instrument.');
     }
   }
 

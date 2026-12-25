@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../library/classifiers/mpesa_message_classifier.dart';
 import '../models/import_progress.dart';
 import '../services/permission_service.dart';
+import '../services/sms_latency_tracker.dart';
 import '../services/transaction_import_service.dart';
 import '../sources/sms_transaction_source.dart';
 import 'repository_providers.dart';
@@ -10,12 +11,15 @@ import 'source_providers.dart';
 import 'financial_records_provider.dart';
 import 'activity_provider.dart';
 import '../repositories/raw_messages_repository.dart';
+import '../repositories/balance_evidence_repository.dart';
+import 'database_provider.dart';
 
 final importProvider = NotifierProvider<ImportNotifier, ImportProgress>(
   ImportNotifier.new,
 );
 
 class ImportNotifier extends Notifier<ImportProgress> {
+  Future<void>? _maintenance;
   late final TransactionImportService _importService;
   late final PermissionService _permissionService;
   late final SmsTransactionSource _smsSource;
@@ -37,6 +41,16 @@ class ImportNotifier extends Notifier<ImportProgress> {
       classifier: MpesaMessageClassifier(),
       financialRecordsRepository: financialRecordsRepository,
       rawMessagesRepository: _rawMessagesRepository,
+      onBatchCommitted: (audit) async {
+        for (final entry in audit) {
+          await SmsLatencyTracker.instance.committed(
+            entry.sourceId,
+            imported: entry.outcome == SmsImportOutcome.imported,
+            failed: entry.outcome == SmsImportOutcome.failed,
+            outcome: entry.reason,
+          );
+        }
+      },
       onProgress: (progress) {
         state = progress;
       },
@@ -86,6 +100,8 @@ class ImportNotifier extends Notifier<ImportProgress> {
 
   Future<void> catchUpNewMessages() async {
     try {
+      await SmsLatencyTracker.instance.restorePending();
+      await (_maintenance ??= _prepareStoredData());
       final latestMessage = await _rawMessagesRepository.getLatest();
 
       if (latestMessage == null) {
@@ -130,6 +146,22 @@ class ImportNotifier extends Notifier<ImportProgress> {
       _refreshActivity();
     } catch (e) {
       debugPrint('SMS CATCH-UP ERROR: $e');
+    }
+  }
+
+  Future<void> _prepareStoredData() async {
+    try {
+      final categories = ref.read(categoriesRepositoryProvider);
+      await categories.applyRules();
+      await categories.applyAutomatic();
+      await BalanceEvidenceRepository(
+        ref.read(databaseProvider),
+      ).reconcileFulizaEvidence();
+      _refreshActivity();
+    } catch (_) {
+      // Keep retry available on resume if maintenance was interrupted.
+      _maintenance = null;
+      debugPrint('Stored-data review will retry on the next resume.');
     }
   }
 

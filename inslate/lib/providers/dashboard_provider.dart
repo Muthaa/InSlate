@@ -13,10 +13,17 @@ final periodRecordsProvider = FutureProvider.autoDispose
       return ref.watch(financialRecordsRepositoryProvider).getForPeriod(period);
     });
 
+final dashboardLatencySources = Expando<List<String>>();
+
 final dashboardSummaryProvider = FutureProvider<DashboardSummary>((ref) async {
   final period = FinancialPeriod.month(ref.watch(selectedMonthProvider));
   final records = await ref.watch(periodRecordsProvider(period).future);
-  return const FinancialBreakdownService().dashboard(records, period);
+  final summary = const FinancialBreakdownService().dashboard(records, period);
+  dashboardLatencySources[summary] = records
+      .map((r) => r.sourceMessageId)
+      .whereType<String>()
+      .toList();
+  return summary;
 });
 
 final financialBreakdownProvider = FutureProvider.autoDispose

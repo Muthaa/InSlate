@@ -13,6 +13,7 @@ import 'package:inslate/repositories/financial_records_repository.dart';
 import 'package:inslate/screens/instruments/financial_instruments_screen.dart';
 import 'package:inslate/screens/instruments/instrument_detail_screen.dart';
 import 'package:inslate/screens/instruments/instrument_form_screen.dart';
+import 'package:inslate/screens/instruments/account_setup_screen.dart';
 import 'package:inslate/screens/instruments/instrument_presentation.dart';
 import '../services/financial_summary_service_test.dart' show record;
 
@@ -95,7 +96,7 @@ void main() {
         250,
         scrollable: find
             .descendant(
-              of: find.byType(ListView),
+              of: find.byType(Scaffold).last,
               matching: find.byType(Scrollable),
             )
             .first,
@@ -114,14 +115,31 @@ void main() {
   }
 
   Future<void> enter(WidgetTester tester, String key, String text) async {
-    final finder = find.byKey(ValueKey('instrument.$key'));
+    final creating = find.byType(AccountSetupScreen).evaluate().isNotEmpty;
+    if (creating &&
+        ['account', 'wallet', 'membership', 'policy'].contains(key) &&
+        find.byKey(ValueKey('setup.$key')).evaluate().isEmpty) {
+      await tap(tester, find.text('Optional account details'));
+    }
+    final finder = find.byKey(
+      ValueKey('${creating ? 'setup' : 'instrument'}.$key'),
+    );
     await reveal(tester, finder);
     await tester.enterText(finder, text);
     await tester.pumpAndSettle();
   }
 
   Future<void> type(WidgetTester tester, InstrumentType value) async {
-    await tap(tester, find.byKey(const ValueKey('instrument.type')));
+    await tap(
+      tester,
+      find.byKey(
+        ValueKey(
+          find.byType(AccountSetupScreen).evaluate().isNotEmpty
+              ? 'setup.type'
+              : 'instrument.type',
+        ),
+      ),
+    );
     final choice = find.text(instrumentTypeLabel(value)).last;
     if (choice.evaluate().isEmpty) {
       await tester.scrollUntilVisible(
@@ -133,6 +151,13 @@ void main() {
     await tap(tester, choice);
   }
 
+  Future<void> finishSetup(WidgetTester tester) async {
+    await tap(tester, find.byType(CheckboxListTile));
+    for (var step = 0; step < 3; step++) {
+      await tap(tester, find.byKey(const ValueKey('setup.continue')));
+    }
+  }
+
   Future<void> create(
     WidgetTester tester,
     String name, {
@@ -140,12 +165,16 @@ void main() {
     String? provider,
     String? account,
   }) async {
-    await tap(tester, find.text('New instrument'));
+    await tap(tester, find.text('Set up account'));
     await enter(tester, 'name', name);
     await type(tester, kind);
     if (provider != null) await enter(tester, 'provider', provider);
     if (account != null) await enter(tester, 'account', account);
-    await tap(tester, find.text('Save instrument'));
+    await finishSetup(tester);
+    if (find.byType(InstrumentDetailScreen).evaluate().isNotEmpty) {
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+    }
   }
 
   void screenTest(String description, WidgetTesterCallback body) =>
@@ -332,54 +361,50 @@ void main() {
     'required fields and repository validation preserve optional input',
     (tester) async {
       await open(tester);
-      await tap(tester, find.text('New instrument'));
+      await tap(tester, find.text('Set up account'));
       await enter(tester, 'provider', 'Keep provider');
-      await tap(tester, find.text('Save instrument'));
-      expect(find.text('Enter an instrument name'), findsOneWidget);
-      expect(find.text('Choose an instrument type'), findsOneWidget);
+      await tap(tester, find.byKey(const ValueKey('setup.continue')));
+      expect(find.text('Enter an account name'), findsOneWidget);
       await enter(tester, 'name', 'Valid');
-      await type(tester, InstrumentType.other);
       repository.invalid = true;
-      await tap(tester, find.text('Save instrument'));
+      await finishSetup(tester);
       expect(find.text('Instrument name must not be empty'), findsOneWidget);
       expect(await repository.list(), isEmpty);
       repository.invalid = false;
-      await tap(tester, find.text('Save instrument'));
+      await tap(tester, find.byKey(const ValueKey('setup.continue')));
       expect((await repository.list()).single.provider, 'Keep provider');
     },
   );
-  screenTest('create and edit persistence failures retain inputs and can retry', (
-    tester,
-  ) async {
-    await open(tester);
-    repository.failCreate = true;
-    await create(tester, 'Retained', provider: 'Provider', account: '001');
-    expect(
-      find.text(
-        'Unable to save instrument. Your input has been kept. Please try again.',
-      ),
-      findsOneWidget,
-    );
-    expect(await repository.list(), isEmpty);
-    repository.failCreate = false;
-    await tap(tester, find.text('Save instrument'));
-    final original = (await repository.list()).single;
-    expect(original.identifiers!.accountNumber, '001');
-    expect(original.provider, 'Provider');
-    await tap(tester, find.text('Retained'));
-    await tap(tester, find.text('Edit instrument'));
-    await enter(tester, 'name', 'Edited retained');
-    repository.failEdit = true;
-    await tap(tester, find.text('Save instrument'));
-    expect(find.byType(InstrumentFormScreen), findsOneWidget);
-    repository.failEdit = false;
-    await tap(tester, find.text('Save instrument'));
-    expect(
-      (await repository.getByUuid(original.uuid))!.name,
-      'Edited retained',
-    );
-    expect(await repository.list(), hasLength(1));
-  });
+  screenTest(
+    'create and edit persistence failures retain inputs and can retry',
+    (tester) async {
+      await open(tester);
+      repository.failCreate = true;
+      await create(tester, 'Retained', provider: 'Provider', account: '001');
+      expect(find.text('Write failed'), findsOneWidget);
+      expect(await repository.list(), isEmpty);
+      repository.failCreate = false;
+      await tap(tester, find.byKey(const ValueKey('setup.continue')));
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      final original = (await repository.list()).single;
+      expect(original.identifiers!.accountNumber, '001');
+      expect(original.provider, 'Provider');
+      await tap(tester, find.text('Retained'));
+      await tap(tester, find.text('Edit instrument'));
+      await enter(tester, 'name', 'Edited retained');
+      repository.failEdit = true;
+      await tap(tester, find.text('Save instrument'));
+      expect(find.byType(InstrumentFormScreen), findsOneWidget);
+      repository.failEdit = false;
+      await tap(tester, find.text('Save instrument'));
+      expect(
+        (await repository.getByUuid(original.uuid))!.name,
+        'Edited retained',
+      );
+      expect(await repository.list(), hasLength(1));
+    },
+  );
   screenTest('archive failure leaves the instrument available for retry', (
     tester,
   ) async {
@@ -406,7 +431,7 @@ void main() {
     tester,
   ) async {
     await open(tester);
-    await tap(tester, find.text('New instrument'));
+    await tap(tester, find.text('Set up account'));
     await enter(tester, 'name', 'Identifiers');
     await type(tester, InstrumentType.other);
     for (final entry in {
@@ -418,7 +443,7 @@ void main() {
     }.entries) {
       await enter(tester, entry.key, ' ${entry.value} ');
     }
-    await tap(tester, find.text('Save instrument'));
+    await finishSetup(tester);
     final saved = (await repository.list()).single;
     expect(saved.identifiers!.toJson(), {
       'accountNumber': '000Ab',
@@ -427,7 +452,6 @@ void main() {
       'policyNumber': 'P-01',
       'reference': 'R-01',
     });
-    await tap(tester, find.text('Identifiers'));
     expect(find.text('Policy number'), findsOneWidget);
     expect(find.textContaining('policyNumber'), findsNothing);
     expect(find.textContaining('PIN'), findsNothing);

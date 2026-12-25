@@ -549,7 +549,7 @@ void main() {
         expect(
           (await migrationDb.customSelect('PRAGMA user_version').getSingle())
               .read<int>('user_version'),
-          11,
+          12,
         );
         expect(
           await migrationDb.customSelect('PRAGMA foreign_key_check').get(),

@@ -7,6 +7,7 @@ import '../../repositories/instrument_mappings_repository.dart';
 import '../../widgets/app_dialog.dart';
 import '../../core/presentation/financial_presentation.dart';
 import '../activity/transaction_detail_screen.dart';
+import 'account_setup_screen.dart';
 
 class InstrumentMappingScreen extends ConsumerStatefulWidget {
   final FinancialInstrument instrument;
@@ -226,7 +227,7 @@ class _InstrumentMappingScreenState
         );
 
   Widget _content() {
-    final children = <Widget>[
+    final advancedChildren = <Widget>[
       Text(
         'Accounts to review',
         style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
@@ -470,6 +471,35 @@ class _InstrumentMappingScreenState
             ],
           );
         },
+      ),
+    ];
+    final children = <Widget>[
+      Text('Account setup', style: Theme.of(context).textTheme.titleMedium),
+      const Text(
+        'Confirm an exact SMS reference and its purpose in three steps.',
+      ),
+      const SizedBox(height: 12),
+      FilledButton.icon(
+        icon: const Icon(Icons.link_outlined),
+        label: const Text('Set up automatic matching'),
+        onPressed: _busy
+            ? null
+            : () async {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute<FinancialInstrument>(
+                    builder: (_) =>
+                        AccountSetupScreen(existing: widget.instrument),
+                  ),
+                );
+                if (mounted) setState(_reload);
+              },
+      ),
+      ExpansionTile(
+        key: PageStorageKey('mapping.advanced.${widget.instrument.id}'),
+        maintainState: true,
+        title: const Text('Saved mappings and advanced settings'),
+        children: advancedChildren,
       ),
     ];
     return widget.embedded

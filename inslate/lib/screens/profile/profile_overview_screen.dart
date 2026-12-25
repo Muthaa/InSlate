@@ -6,6 +6,7 @@ import '../../providers/app_preferences_provider.dart';
 import '../../widgets/local_avatar_button.dart';
 import '../../widgets/responsive_card_grid.dart';
 import 'profile_screen.dart';
+import 'profile_balances_card.dart';
 import 'your_data_screen.dart';
 import 'settings_screen.dart';
 import '../budgets/budgets_screen.dart';
@@ -59,8 +60,8 @@ class ProfileOverviewScreen extends ConsumerWidget {
                 ),
               ),
               data: (preferences) => Container(
-                padding: const EdgeInsets.all(20),
-                margin: const EdgeInsets.only(bottom: 24),
+                padding: const EdgeInsets.all(14),
+                margin: const EdgeInsets.only(bottom: 18),
                 decoration: BoxDecoration(
                   color: AppTheme.darkBlue.withValues(alpha: 0.9),
                   borderRadius: BorderRadius.circular(24),
@@ -87,7 +88,7 @@ class ProfileOverviewScreen extends ConsumerWidget {
                               ),
                               const SizedBox(height: 4),
                               const Text(
-                                'Personal finances, on your device',
+                                'Personal finances',
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: Colors.white70,
@@ -112,30 +113,12 @@ class ProfileOverviewScreen extends ConsumerWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 16),
-                    const Row(
-                      children: [
-                        Icon(
-                          Icons.phonelink_lock_outlined,
-                          color: Colors.white70,
-                          size: 16,
-                        ),
-                        SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'Stored locally. No online account or cloud sync.',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Colors.white70,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
                   ],
                 ),
               ),
             ),
+        const ProfileBalancesCard(),
+        const SizedBox(height: 18),
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: Text(
@@ -187,6 +170,20 @@ class _FinanceGrid extends StatelessWidget {
               screen: const SettingsScreen(setting: ProfileSetting.backup),
             ),
             (
+              title: 'Export data',
+              subtitle: 'Future implementation',
+              icon: Icons.file_download_outlined,
+              accent: SlateColors.brandBlue,
+              screen: const SettingsScreen(setting: ProfileSetting.export),
+            ),
+            (
+              title: 'Contact us',
+              subtitle: 'Future implementation',
+              icon: Icons.mail_outline_rounded,
+              accent: SlateColors.brandBlue,
+              screen: const SettingsScreen(setting: ProfileSetting.contact),
+            ),
+            (
               title: 'Help & about',
               subtitle: 'Financial definitions, help and licenses',
               icon: Icons.help_outline_rounded,
@@ -212,12 +209,12 @@ class _FinanceGrid extends StatelessWidget {
             (
               title: 'Categories',
               subtitle: 'Manage income and expense categories',
-              icon: Icons.category_outlined,
+              icon: Icons.label_outline_rounded,
               accent: SlateColors.brandYellow,
               screen: const CategoriesScreen(),
             ),
             (
-              title: 'Financial Instruments',
+              title: 'Accounts',
               subtitle: 'Manage your registered accounts and products',
               icon: Icons.account_balance_outlined,
               accent: SlateColors.brandBlue,
@@ -265,7 +262,7 @@ class _FinanceGrid extends StatelessWidget {
                                 fontWeight: FontWeight.w700,
                               ),
                         ),
-                        if (item.title == 'Backup & restore')
+                        if (item.subtitle == 'Future implementation')
                           const Text(
                             'Future implementation',
                             style: TextStyle(
@@ -288,6 +285,15 @@ class _FinanceGrid extends StatelessWidget {
           ),
         ),
     ];
-    return ResponsiveCardGrid(children: tiles);
+    return settings
+        ? Column(
+            children: [
+              for (var i = 0; i < tiles.length; i++) ...[
+                if (i > 0) const SizedBox(height: 8),
+                tiles[i],
+              ],
+            ],
+          )
+        : ResponsiveCardGrid(children: tiles);
   }
 }

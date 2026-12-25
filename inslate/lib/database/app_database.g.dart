@@ -4511,7 +4511,7 @@ class $RecordCategoryAssignmentsTable extends RecordCategoryAssignments
     type: DriftSqlType.string,
     requiredDuringInsert: true,
     $customConstraints:
-        'NOT NULL CHECK (origin IN (\'manual\', \'ruleDerived\', \'manualUncategorized\'))',
+        'NOT NULL CHECK (origin IN (\'manual\', \'ruleDerived\', \'manualUncategorized\', \'automatic\'))',
   );
   static const VerificationMeta _ruleIdMeta = const VerificationMeta('ruleId');
   @override

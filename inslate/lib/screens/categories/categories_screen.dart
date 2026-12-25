@@ -6,6 +6,9 @@ import '../../core/theme/app_theme.dart';
 import '../../models/transaction_category.dart';
 import '../../providers/category_provider.dart';
 import '../../providers/repository_providers.dart';
+import '../../models/activity_filter.dart';
+import '../../models/financial_period.dart';
+import '../activity/activity_screen.dart';
 
 class CategoriesScreen extends ConsumerStatefulWidget {
   const CategoriesScreen({super.key});
@@ -41,7 +44,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
     final result = await showDialog<String>(
       context: context,
       builder: (context) => AppDialog(
-        icon: Icons.category_outlined,
+        icon: Icons.label_outline_rounded,
         title: Text(
           category == null ? 'New ${kind.name} category' : 'Rename category',
         ),
@@ -56,7 +59,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
               hintText: kind == CategoryKind.income
                   ? 'e.g. Freelance work'
                   : 'e.g. Groceries',
-              prefixIcon: const Icon(Icons.category_outlined),
+              prefixIcon: const Icon(Icons.label_outline_rounded),
               filled: true,
               fillColor: Colors.white,
               border: OutlineInputBorder(
@@ -104,7 +107,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AppDialog(
-        icon: Icons.category_outlined,
+        icon: Icons.label_outline_rounded,
         title: Text('Delete ${category.name}?'),
         content: const Text(
           'Its automatic rules and transaction assignments will be removed. Those transactions will become uncategorized. Financial records will not be deleted.',
@@ -204,7 +207,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
     appBar: AppBar(
       title: const Row(
         children: [
-          Icon(Icons.category_outlined, size: 24),
+          Icon(Icons.label_outline_rounded, size: 24),
           SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -281,6 +284,84 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                             'Categories describe what your income or expenses were for.',
                           ),
                         ),
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Automatic categories',
+                                  style: Theme.of(
+                                    context,
+                                  ).textTheme.titleMedium,
+                                ),
+                                const SizedBox(height: 8),
+                                const Text(
+                                  'Recognizable merchants and income sources are categorized on import. Your choices and saved rules take priority. Ambiguous names stay uncategorized.',
+                                ),
+                                Wrap(
+                                  spacing: 8,
+                                  children: [
+                                    TextButton.icon(
+                                      icon: const Icon(
+                                        Icons.auto_awesome_outlined,
+                                      ),
+                                      label: const Text(
+                                        'Categorize stored transactions',
+                                      ),
+                                      onPressed: _busy
+                                          ? null
+                                          : () => _run(() async {
+                                              final repository = ref.read(
+                                                categoriesRepositoryProvider,
+                                              );
+                                              await repository.applyRules();
+                                              final changed = await repository
+                                                  .applyAutomatic();
+                                              if (context.mounted) {
+                                                ScaffoldMessenger.of(
+                                                  context,
+                                                ).showSnackBar(
+                                                  SnackBar(
+                                                    content: Text(
+                                                      '$changed automatic categories updated. Your corrections are preserved.',
+                                                    ),
+                                                  ),
+                                                );
+                                              }
+                                            }),
+                                    ),
+                                    TextButton.icon(
+                                      icon: const Icon(
+                                        Icons.checklist_outlined,
+                                      ),
+                                      label: const Text('Review uncategorized'),
+                                      onPressed: () => Navigator.push(
+                                        context,
+                                        MaterialPageRoute<void>(
+                                          builder: (_) => ActivityScreen(
+                                            initialFilter: ActivityFilter(
+                                              period: FinancialPeriod.allTime(),
+                                              scope:
+                                                  _kind == CategoryKind.expense
+                                                  ? ActivityScope.expenses
+                                                  : ActivityScope.income,
+                                              category:
+                                                  const ActivityCategoryFilter.uncategorized(),
+                                            ),
+                                            preserveDrillDown: true,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
                         if (visible.isEmpty)
                           const Padding(
                             padding: EdgeInsets.all(16),

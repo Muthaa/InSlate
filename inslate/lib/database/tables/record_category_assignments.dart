@@ -17,7 +17,7 @@ class RecordCategoryAssignments extends Table {
     onDelete: KeyAction.cascade,
   )();
   TextColumn get origin => text().customConstraint(
-    "NOT NULL CHECK (origin IN ('manual', 'ruleDerived', 'manualUncategorized'))",
+    "NOT NULL CHECK (origin IN ('manual', 'ruleDerived', 'manualUncategorized', 'automatic'))",
   )();
   IntColumn get ruleId => integer().nullable().references(
     CategoryRules,
@@ -30,7 +30,7 @@ class RecordCategoryAssignments extends Table {
 
   @override
   List<String> get customConstraints => [
-    "CHECK ((origin = 'manualUncategorized' AND category_id IS NULL AND rule_id IS NULL) OR (origin IN ('manual', 'ruleDerived') AND category_id IS NOT NULL))",
+    "CHECK ((origin = 'manualUncategorized' AND category_id IS NULL AND rule_id IS NULL) OR (origin IN ('manual', 'ruleDerived', 'automatic') AND category_id IS NOT NULL))",
     "CHECK (origin = 'ruleDerived' OR rule_id IS NULL)",
   ];
 

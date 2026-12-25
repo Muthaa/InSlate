@@ -5,6 +5,8 @@ import '../models/financial_records.dart' as domain;
 import '../database/app_database.dart';
 import '../models/transaction_category.dart';
 import '../services/financial_semantics.dart';
+import '../services/automatic_category_matcher.dart';
+import '../core/enums/transaction_status.dart';
 import 'financial_records_repository.dart';
 
 /// Categories describe purpose only. They never update transaction fields.
@@ -153,9 +155,15 @@ class CategoriesRepository {
       );
     }
     final existing = await getAssignment(recordId);
+    if (origin == CategoryAssignmentOrigin.automatic &&
+        existing != null &&
+        existing.origin != CategoryAssignmentOrigin.automatic) {
+      return;
+    }
     if (origin == CategoryAssignmentOrigin.ruleDerived &&
         existing != null &&
-        existing.origin != CategoryAssignmentOrigin.ruleDerived) {
+        existing.origin != CategoryAssignmentOrigin.ruleDerived &&
+        existing.origin != CategoryAssignmentOrigin.automatic) {
       return;
     }
     await database
@@ -301,7 +309,8 @@ class CategoriesRepository {
         for (final row in rows) {
           final old = assignments[row.id];
           if (old != null &&
-              old.origin != CategoryAssignmentOrigin.ruleDerived.name) {
+              old.origin != CategoryAssignmentOrigin.ruleDerived.name &&
+              old.origin != CategoryAssignmentOrigin.automatic.name) {
             continue;
           }
           final record = repository.toDomain(row);
@@ -329,6 +338,83 @@ class CategoriesRepository {
       });
       cursor = rows.last.id;
     }
+  }
+
+  /// Apply explainable built-in hints after user rules. Bounded keyset pages;
+  /// never overwrite manual choices, explicit clears or saved-rule assignments.
+  Future<int> applyAutomatic({int afterId = 0, int? throughId}) async {
+    await seedBuiltIns();
+    final categories = {
+      for (final c in await database.categoriesDao.getCategories()) c.id: c,
+    };
+    final upper =
+        throughId ??
+        (await (database.select(database.financialRecords)
+                  ..orderBy([(r) => OrderingTerm.desc(r.id)])
+                  ..limit(1))
+                .getSingleOrNull())
+            ?.id ??
+        0;
+    var cursor = afterId, changed = 0;
+    final repository = FinancialRecordsRepository(database);
+    while (cursor < upper) {
+      final rows =
+          await (database.select(database.financialRecords)
+                ..where(
+                  (r) =>
+                      r.id.isBiggerThanValue(cursor) &
+                      r.id.isSmallerOrEqualValue(upper),
+                )
+                ..orderBy([(r) => OrderingTerm.asc(r.id)])
+                ..limit(250))
+              .get();
+      if (rows.isEmpty) break;
+      await database.transaction(() async {
+        final assignments = {
+          for (final a
+              in await (database.select(database.recordCategoryAssignments)
+                    ..where(
+                      (a) => a.financialRecordId.isIn(rows.map((r) => r.id)),
+                    ))
+                  .get())
+            a.financialRecordId: a,
+        };
+        final updates = <RecordCategoryAssignmentsCompanion>[];
+        for (final row in rows) {
+          final old = assignments[row.id];
+          if (old != null &&
+              old.origin != CategoryAssignmentOrigin.automatic.name) {
+            continue;
+          }
+          final record = repository.toDomain(row);
+          if (record.status != TransactionStatus.successful) continue;
+          final match = const AutomaticCategoryMatcher().match(record);
+          if (match == null ||
+              categories[match.categoryId]?.isHidden != false ||
+              categories[match.categoryId]?.kind != _kind(record)?.name ||
+              old?.categoryId == match.categoryId) {
+            continue;
+          }
+          updates.add(
+            RecordCategoryAssignmentsCompanion.insert(
+              financialRecordId: row.id,
+              categoryId: Value(match.categoryId),
+              origin: CategoryAssignmentOrigin.automatic.name,
+              assignedAt: Value(DateTime.now()),
+            ),
+          );
+        }
+        await database.batch(
+          (b) => b.insertAllOnConflictUpdate(
+            database.recordCategoryAssignments,
+            updates,
+          ),
+        );
+        changed += updates.length;
+      });
+      cursor = rows.last.id;
+    }
+    return changed;
   }
 
   String _name(String name) {
